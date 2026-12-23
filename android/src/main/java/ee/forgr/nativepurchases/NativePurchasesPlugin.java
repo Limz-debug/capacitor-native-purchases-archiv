@@ -723,6 +723,10 @@ public class NativePurchasesPlugin extends Plugin {
         final String accountIdentifier = appAccountToken != null && !appAccountToken.isEmpty() ? appAccountToken : null;
         boolean isConsumable = call.getBoolean("isConsumable", false);
         boolean autoAcknowledgePurchases = call.getBoolean("autoAcknowledgePurchases", true);
+        // ARCHIV patch: used when replacing an active subscription with another plan (upgrade / billing cycle change). Without these values it is a normal purchase.
+        final String oldPurchaseToken = call.getString("oldPurchaseToken");
+        final String oldProductId = call.getString("oldProductId");
+        final Integer replacementMode = resolveReplacementMode(call.getString("replacementMode"));
 
         NativePurchasesLog.d(TAG, "Product identifier: " + productIdentifier);
         NativePurchasesLog.d(TAG, "Plan identifier: " + planIdentifier);
@@ -752,6 +756,27 @@ public class NativePurchasesPlugin extends Plugin {
             NativePurchasesLog.d(TAG, "Error: planIdentifier cannot be empty if productType is subs");
             call.reject("planIdentifier cannot be empty if productType is subs");
             return;
+        }
+        final boolean replacing =
+            (oldPurchaseToken != null && !oldPurchaseToken.isEmpty()) || (oldProductId != null && !oldProductId.isEmpty());
+        if (replacing) {
+            // Do not open the billing flow when the replacement info is incomplete - sending only the token without a mode would be charged with Google's default mode.
+            if (!productType.equals("subs")) {
+                call.reject("oldPurchaseToken and oldProductId are only supported for subs");
+                return;
+            }
+            if (oldPurchaseToken == null || oldPurchaseToken.isEmpty()) {
+                call.reject("oldPurchaseToken is required when oldProductId is set");
+                return;
+            }
+            if (oldProductId == null || oldProductId.isEmpty()) {
+                call.reject("oldProductId is required when oldPurchaseToken is set");
+                return;
+            }
+            if (replacementMode == null) {
+                call.reject("replacementMode is required and must be a known mode when oldPurchaseToken is set");
+                return;
+            }
         }
         assert quantity != null;
         if (quantity.intValue() < 1) {
@@ -836,6 +861,15 @@ public class NativePurchasesPlugin extends Plugin {
                                     TAG,
                                     "Set offer token: " + NativePurchasesLog.redactSensitive(selectedOfferDetails.getOfferToken())
                                 );
+                                if (replacing) {
+                                    // ARCHIV patch: the replacement mode is set per product (the recommended way). build() rejects it when a mode is also set on SubscriptionUpdateParams.
+                                    productDetailsParams.setSubscriptionProductReplacementParams(
+                                        BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.newBuilder()
+                                            .setOldProductId(oldProductId)
+                                            .setReplacementMode(replacementMode)
+                                            .build()
+                                    );
+                                }
                             } else if (productType.equals("inapp")) {
                                 NativePurchasesLog.d(TAG, "Processing in-app product");
                                 List<ProductDetails.OneTimePurchaseOfferDetails> oneTimeOffers =
@@ -876,6 +910,12 @@ public class NativePurchasesPlugin extends Plugin {
                         if (accountIdentifier != null && !accountIdentifier.isEmpty()) {
                             billingFlowBuilder.setObfuscatedAccountId(accountIdentifier);
                         }
+                        if (replacing) {
+                            // ARCHIV patch: the subscription being replaced is identified by its token (the mode is already set in the per-product params above).
+                            billingFlowBuilder.setSubscriptionUpdateParams(
+                                BillingFlowParams.SubscriptionUpdateParams.newBuilder().setOldPurchaseToken(oldPurchaseToken).build()
+                            );
+                        }
                         BillingFlowParams billingFlowParams = billingFlowBuilder.build();
                         // Launch the billing flow
                         NativePurchasesLog.d(TAG, "Launching billing flow");
@@ -889,6 +929,27 @@ public class NativePurchasesPlugin extends Plugin {
                 }
             );
         });
+    }
+
+    /** ARCHIV patch: maps the replacement mode name passed from JS to the Billing constant. Returns null for an unknown name. */
+    private static Integer resolveReplacementMode(String name) {
+        if (name == null) {
+            return null;
+        }
+        switch (name) {
+            case "WITH_TIME_PRORATION":
+                return BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.WITH_TIME_PRORATION;
+            case "CHARGE_PRORATED_PRICE":
+                return BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.CHARGE_PRORATED_PRICE;
+            case "WITHOUT_PRORATION":
+                return BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.WITHOUT_PRORATION;
+            case "CHARGE_FULL_PRICE":
+                return BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.CHARGE_FULL_PRICE;
+            case "DEFERRED":
+                return BillingFlowParams.ProductDetailsParams.SubscriptionProductReplacementParams.ReplacementMode.DEFERRED;
+            default:
+                return null;
+        }
     }
 
     private void processUnfinishedPurchases() {

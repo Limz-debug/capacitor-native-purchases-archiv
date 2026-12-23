@@ -1,5 +1,7 @@
 # native-purchases
 
+> Modified version of [Cap-go/capacitor-native-purchases 8.9.6](https://github.com/Cap-go/capacitor-native-purchases/tree/8.9.6) (MPL-2.0). Changes are listed in [MODIFICATIONS.md](MODIFICATIONS.md).
+
 Sell in-app purchases and subscriptions in your Capacitor app with StoreKit on iOS and Google Play Billing on Android, without a third-party payments service.
 
 <a href="https://capgo.app/?ref=plugin_native_purchases"><img src="https://capgo.app/readme-banner.svg?repo=Cap-go/capacitor-native-purchases" alt="Capgo - Build Capacitor apps with AI, ship updates instantly" /></a>
@@ -1883,14 +1885,14 @@ to determine if they should be grandfathered into free features.
 ### purchaseProduct(...)
 
 ```typescript
-purchaseProduct(options: { productIdentifier: string; planIdentifier?: string; offerToken?: string; productType?: PURCHASE_TYPE; quantity?: number; billingPlanType?: 'monthly' | 'upFront'; appAccountToken?: string; isConsumable?: boolean; autoAcknowledgePurchases?: boolean; }) => Promise<Transaction>
+purchaseProduct(options: { productIdentifier: string; planIdentifier?: string; offerToken?: string; productType?: PURCHASE_TYPE; quantity?: number; billingPlanType?: 'monthly' | 'upFront'; appAccountToken?: string; oldPurchaseToken?: string; oldProductId?: string; replacementMode?: 'WITH_TIME_PRORATION' | 'CHARGE_PRORATED_PRICE' | 'WITHOUT_PRORATION' | 'CHARGE_FULL_PRICE' | 'DEFERRED'; isConsumable?: boolean; autoAcknowledgePurchases?: boolean; }) => Promise<Transaction>
 ```
 
 Started purchase process for the given product.
 
-| Param         | Type                                                                                                                                                                                                                                                                                                   | Description               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------- |
-| **`options`** | <code>{ productIdentifier: string; planIdentifier?: string; offerToken?: string; productType?: <a href="#purchase_type">PURCHASE_TYPE</a>; quantity?: number; billingPlanType?: 'upFront' \| 'monthly'; appAccountToken?: string; isConsumable?: boolean; autoAcknowledgePurchases?: boolean; }</code> | - The product to purchase |
+| Param         | Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     | Description               |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **`options`** | <code>{ productIdentifier: string; planIdentifier?: string; offerToken?: string; productType?: <a href="#purchase_type">PURCHASE_TYPE</a>; quantity?: number; billingPlanType?: 'upFront' \| 'monthly'; appAccountToken?: string; oldPurchaseToken?: string; oldProductId?: string; replacementMode?: 'WITH_TIME_PRORATION' \| 'CHARGE_PRORATED_PRICE' \| 'WITHOUT_PRORATION' \| 'CHARGE_FULL_PRICE' \| 'DEFERRED'; isConsumable?: boolean; autoAcknowledgePurchases?: boolean; }</code> | - The product to purchase |
 
 **Returns:** <code>Promise&lt;<a href="#transaction">Transaction</a>&gt;</code>
 

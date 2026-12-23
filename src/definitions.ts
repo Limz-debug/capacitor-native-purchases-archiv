@@ -1173,6 +1173,11 @@ export interface NativePurchasesPlugin {
    *                                  - Android: Can be any obfuscated string (max 64 chars), maps to ObfuscatedAccountId
    *                                  SECURITY: DO NOT use PII like emails in cleartext - use UUID or hashed value.
    *                                  RECOMMENDED: Use UUID v5 with deterministic generation for cross-platform compatibility.
+   * @param options.oldPurchaseToken - ARCHIV patch. Only Android subscriptions: the purchase token of the active subscription being replaced
+   *                                   (upgrade / billing cycle change). If `oldPurchaseToken` or `oldProductId` is set, all three of `oldPurchaseToken`, `oldProductId` and `replacementMode` are required, otherwise the purchase is rejected before the billing flow opens. A `replacementMode` given alone is ignored and the call proceeds as a normal purchase.
+   * @param options.oldProductId - ARCHIV patch. Only Android, used with `oldPurchaseToken`: the product id of the subscription being replaced
+   *                               (the same id as `productIdentifier` when only the base plan changes).
+   * @param options.replacementMode - ARCHIV patch. Only Android, used with `oldPurchaseToken`. Google Play `SubscriptionProductReplacementParams.ReplacementMode` name. Only used together with `oldPurchaseToken` and `oldProductId`; ignored when given alone.
    * @param options.isConsumable - Only Android, when true the purchase token is consumed after granting entitlement (for consumable in-app items). Defaults to false.
    * @param options.autoAcknowledgePurchases - When false, this purchase is not auto-finished/acknowledged when
    *                                           `autoFinishTransactions` is also true. Does not disable auto-finishing on
@@ -1189,6 +1194,9 @@ export interface NativePurchasesPlugin {
     quantity?: number;
     billingPlanType?: 'monthly' | 'upFront';
     appAccountToken?: string;
+    oldPurchaseToken?: string;
+    oldProductId?: string;
+    replacementMode?: 'WITH_TIME_PRORATION' | 'CHARGE_PRORATED_PRICE' | 'WITHOUT_PRORATION' | 'CHARGE_FULL_PRICE' | 'DEFERRED';
     isConsumable?: boolean;
     autoAcknowledgePurchases?: boolean;
   }): Promise<Transaction>;
